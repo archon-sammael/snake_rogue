@@ -27,15 +27,29 @@ class Engine:
         self.game_map = game_map
         self.player = player
     
-    def handle_events(self, events: list[tcod.event.Event]) -> None:
+    def handle_events(self, events: tcod.event.Event | list[tcod.event.Event]) -> None:
         """Handle game events."""
-        for event in events:
+        # Convert single event to list for consistency
+        if isinstance(events, tcod.event.Event):
+            events_list = [events]
+        else:
+            events_list = events
+            
+        for event in events_list:
             action = self.event_handler.dispatch(event)
             
             if action is None:
                 continue
                 
             action.perform(self, self.player)
+    
+    def handle_enemy_turns(self) -> None:
+        """Handle AI turns for all entities with AI."""
+        for entity in self.entities:
+            if entity.ai and entity is not self.player:
+                action = entity.ai.get_action(self)
+                if action is not None:
+                    action.perform(self, entity)
     
     def render(self, console: tcod.Console, context: tcod.context.Context) -> None:
         """Render the game."""
